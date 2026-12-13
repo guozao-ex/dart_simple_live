@@ -132,6 +132,12 @@ class LocalStorageService extends GetxService {
   /// 斗鱼cookie（完整 Cookie，登录态用于解锁 2K 等高码率档位）
   static const String kDouyuCookie = "DouyuCookie";
 
+  /// 斗鱼 Passport 设备号（用于 safeAuth 续期）
+  static const String kDouyuDid = "DouyuDid";
+
+  /// 斗鱼 Passport LTP0（仅用于 safeAuth 续期）
+  static const String kDouyuLtp0 = "DouyuLtp0";
+
   ///主题色
   static const String kStyleColor = "kStyleColor";
 
@@ -213,7 +219,9 @@ class LocalStorageService extends GetxService {
     final name = key.toString().toLowerCase();
     if (name.contains("cookie") ||
         name.contains("password") ||
-        name.contains("token")) {
+        name.contains("token") ||
+        name.contains("ltp0") ||
+        name.contains("jwt")) {
       return "***";
     }
     return "$value";

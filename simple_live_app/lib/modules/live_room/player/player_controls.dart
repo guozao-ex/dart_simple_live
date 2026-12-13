@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -17,7 +18,9 @@ import 'package:simple_live_app/widgets/desktop_refresh_button.dart';
 import 'package:simple_live_app/widgets/follow_user_item.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:simple_live_app/widgets/superchat_card.dart';
+
 import 'dart:async';
+
 import 'package:simple_live_core/simple_live_core.dart';
 
 Widget playerControls(VideoState videoState, LiveRoomController controller) {
@@ -42,22 +45,23 @@ Widget buildFullControls(VideoState videoState, LiveRoomController controller) {
         Container(),
 
         // 左下角SC显示
-        Obx(
-          () => Visibility(
-            visible: AppSettingsController.instance.playershowSuperChat.value &&
-                ((!Platform.isAndroid && !Platform.isIOS) ||
-                    controller.fullScreenState.value),
-            child: Positioned(
-              left: 24,
-              bottom: 24,
-              child: PlayerSuperChatOverlay(controller: controller),
-            ),
+      Obx(
+        () => Visibility(
+          visible:
+              AppSettingsController.instance.playershowSuperChat.value &&
+              ((!Platform.isAndroid && !Platform.isIOS) ||
+                  controller.fullScreenState.value),
+          child: Positioned(
+            left: 24,
+            bottom: 24,
+            child: PlayerSuperChatOverlay(controller: controller),
           ),
         ),
+      ),
 
         Center(
           child: // 中间
-              StreamBuilder(
+          StreamBuilder(
             stream: videoState.widget.controller.player.stream.buffering,
             initialData: videoState.widget.controller.player.state.buffering,
             builder: (_, s) => Visibility(
@@ -70,6 +74,7 @@ Widget buildFullControls(VideoState videoState, LiveRoomController controller) {
           child: GestureDetector(
             onTap: controller.onTap,
             onDoubleTapDown: controller.onDoubleTap,
+            onSecondaryTap: controller.showDebugInfo,
             onLongPress: () {
               if (controller.lockControlsState.value) {
                 return;
@@ -109,7 +114,8 @@ Widget buildFullControls(VideoState videoState, LiveRoomController controller) {
           () => AnimatedPositioned(
             left: 0,
             right: 0,
-            top: (controller.showControlsState.value &&
+            top:
+                (controller.showControlsState.value &&
                     !controller.lockControlsState.value)
                 ? 0
                 : -(48 + padding.top),
@@ -187,6 +193,11 @@ Widget buildFullControls(VideoState videoState, LiveRoomController controller) {
                       ),
                     ),
                   ),
+                  if (Platform.isAndroid || Platform.isIOS)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 4),
+                      child: buildDebugInfoButton(controller),
+                    ),
                   IconButton(
                     onPressed: () {
                       showPlayerSettings(controller);
@@ -207,7 +218,8 @@ Widget buildFullControls(VideoState videoState, LiveRoomController controller) {
           () => AnimatedPositioned(
             left: 0,
             right: 0,
-            bottom: (controller.showControlsState.value &&
+            bottom:
+                (controller.showControlsState.value &&
                     !controller.lockControlsState.value)
                 ? 0
                 : -(80 + padding.bottom),
@@ -425,7 +437,8 @@ Widget buildControls(
       // 左下角SC显示
       Obx(
         () => Visibility(
-          visible: AppSettingsController.instance.playershowSuperChat.value &&
+          visible:
+              AppSettingsController.instance.playershowSuperChat.value &&
               ((!Platform.isAndroid && !Platform.isIOS) ||
                   controller.fullScreenState.value),
           child: Positioned(
@@ -451,6 +464,7 @@ Widget buildControls(
         child: GestureDetector(
           onTap: controller.onTap,
           onDoubleTapDown: controller.onDoubleTap,
+          onSecondaryTap: controller.showDebugInfo,
           onVerticalDragStart: controller.onVerticalDragStart,
           onVerticalDragUpdate: controller.onVerticalDragUpdate,
           onVerticalDragEnd: controller.onVerticalDragEnd,
@@ -465,6 +479,17 @@ Widget buildControls(
           ),
         ),
       ),
+      if (Platform.isAndroid || Platform.isIOS)
+        Positioned(
+          top: MediaQuery.of(videoState.context).padding.top + 8,
+          right: MediaQuery.of(videoState.context).padding.right + 8,
+          child: Obx(
+            () => Offstage(
+              offstage: controller.lockControlsState.value,
+              child: buildDebugInfoButton(controller),
+            ),
+          ),
+        ),
       buildDanmuView(videoState, controller),
       Obx(
         () => AnimatedPositioned(
@@ -812,6 +837,28 @@ void showPlayerSettings(LiveRoomController controller) {
   );
 }
 
+Widget buildDebugInfoButton(LiveRoomController controller) {
+  return MouseRegion(
+    cursor: SystemMouseCursors.click,
+    child: GestureDetector(
+      onTap: controller.showDebugInfo,
+      child: Container(
+        width: 38,
+        height: 38,
+        decoration: const BoxDecoration(
+          color: Colors.black45,
+          shape: BoxShape.circle,
+        ),
+        child: const Icon(
+          Icons.info_outline,
+          color: Colors.white,
+          size: 22,
+        ),
+      ),
+    ),
+  );
+}
+
 void showFollowUser(LiveRoomController controller) {
   if (controller.isVertical.value) {
     controller.showFollowUserSheet();
@@ -834,7 +881,8 @@ void showFollowUser(LiveRoomController controller) {
                 return Obx(
                   () => FollowUserItem(
                     item: item,
-                    playing: controller.rxSite.value.id == item.siteId &&
+                    playing:
+                        controller.rxSite.value.id == item.siteId &&
                         controller.rxRoomId.value == item.roomId,
                     onTap: () {
                       Utils.hideRightDialog();
@@ -927,7 +975,7 @@ class LocalDisplaySC {
 class PlayerSuperChatOverlay extends StatefulWidget {
   final LiveRoomController controller;
   const PlayerSuperChatOverlay({required this.controller, Key? key})
-      : super(key: key);
+    : super(key: key);
   @override
   State<PlayerSuperChatOverlay> createState() => _PlayerSuperChatOverlayState();
 }

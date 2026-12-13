@@ -144,6 +144,7 @@ class DouyuSite implements LiveSite {
     }
     return LivePlayUrl(
       urls: urls,
+      lineNames: lines,
       // 斗鱼直链有约 300s 的服务端租约，续流中继会在到期前调用这里换新地址。
       // 注意：签名串里的时间戳可用窗口只有约 5 分钟，所以必须重新签名，
       // 不能复用进来时那份 data。
