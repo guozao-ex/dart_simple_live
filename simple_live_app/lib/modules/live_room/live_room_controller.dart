@@ -21,6 +21,7 @@ import 'package:simple_live_app/app/utils.dart';
 import 'package:simple_live_app/models/db/follow_user.dart';
 import 'package:simple_live_app/models/db/history.dart';
 import 'package:simple_live_app/modules/live_room/player/player_controller.dart';
+import 'package:simple_live_app/modules/live_room/player/player_debug_info.dart';
 import 'package:simple_live_app/modules/settings/danmu_settings_page.dart';
 import 'package:simple_live_app/services/db_service.dart';
 import 'package:simple_live_app/services/follow_service.dart';
@@ -74,11 +75,59 @@ class LiveRoomController extends PlayerController with WidgetsBindingObserver {
   /// 线路数据
   RxList<String> playUrls = RxList<String>();
 
+  /// 与 [playUrls] 一一对应的线路名/CDN 名称。
+  RxList<String> playLineNames = RxList<String>();
+
   Map<String, String>? playHeaders;
 
   /// 当前线路
   var currentLineIndex = -1;
   var currentLineInfo = "".obs;
+
+  @override
+  String get debugQualityName => currentQualityInfo.value.isEmpty
+      ? PlayerDebugInfo.unknown
+      : currentQualityInfo.value;
+
+  @override
+  String get debugQualityRate {
+    if (currentQuality < 0 || currentQuality >= qualites.length) {
+      return PlayerDebugInfo.unknown;
+    }
+    final data = qualites[currentQuality].data;
+    if (data is DouyuPlayData) {
+      return data.rate.toString();
+    }
+    if (data is Map && data["bitRate"] is num) {
+      return "${data["bitRate"]} kbps";
+    }
+    if (data is int) {
+      return data.toString();
+    }
+    return PlayerDebugInfo.unknown;
+  }
+
+  @override
+  String get debugLineName {
+    final base = currentLineInfo.value.isEmpty
+        ? PlayerDebugInfo.unknown
+        : currentLineInfo.value;
+    if (currentLineIndex >= 0 && currentLineIndex < playLineNames.length) {
+      final name = playLineNames[currentLineIndex].trim();
+      if (name.isNotEmpty) {
+        return "$base（$name）";
+      }
+    }
+    return base;
+  }
+
+  @override
+  String? get debugPlayUrl {
+    if (currentLineIndex < 0 || currentLineIndex >= playUrls.length) {
+      return null;
+    }
+    return playUrls[currentLineIndex];
+  }
 
   /// 退出倒计时
   var countdown = 60.obs;
@@ -364,6 +413,8 @@ class LiveRoomController extends PlayerController with WidgetsBindingObserver {
   void getPlayQualites() async {
     qualites.clear();
     currentQuality = -1;
+    playUrls.clear();
+    playLineNames.clear();
 
     try {
       var playQualites = await site.liveSite.getPlayQualites(
@@ -478,6 +529,7 @@ class LiveRoomController extends PlayerController with WidgetsBindingObserver {
         return;
       }
       playUrls.value = await _applyRenewRelay(playUrl);
+      playLineNames.value = playUrl.lineNames ?? [];
       playHeaders = playUrl.headers;
       // 歌单要整体重建：只塞一条会让 currentLineIndex 越界
       currentLineIndex = 0;
@@ -492,6 +544,7 @@ class LiveRoomController extends PlayerController with WidgetsBindingObserver {
 
   void getPlayUrl() async {
     playUrls.clear();
+    playLineNames.clear();
     currentQualityInfo.value = qualites[currentQuality].quality;
     currentLineInfo.value = "";
     currentLineIndex = -1;
@@ -504,6 +557,7 @@ class LiveRoomController extends PlayerController with WidgetsBindingObserver {
       return;
     }
     playUrls.value = await _applyRenewRelay(playUrl);
+    playLineNames.value = playUrl.lineNames ?? [];
     playHeaders = playUrl.headers;
     currentLineIndex = 0;
     currentLineInfo.value = "线路${currentLineIndex + 1}";
@@ -947,7 +1001,8 @@ class LiveRoomController extends PlayerController with WidgetsBindingObserver {
                   return Obx(
                     () => FollowUserItem(
                       item: item,
-                      playing: rxSite.value.id == item.siteId &&
+                      playing:
+                          rxSite.value.id == item.siteId &&
                           rxRoomId.value == item.roomId,
                       onTap: () {
                         Get.back();

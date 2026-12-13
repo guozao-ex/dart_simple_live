@@ -82,7 +82,10 @@ class AccountController extends GetxController {
 
   void douyinTap() async {
     if (DouyinAccountService.instance.hasCookie.value) {
-      var result = await Utils.showAlertDialog("确定要清除自定义 ttwid 吗？", title: "清除配置");
+      var result = await Utils.showAlertDialog(
+        "确定要清除自定义 ttwid 吗？",
+        title: "清除配置",
+      );
       if (result) {
         DouyinAccountService.instance.clearCookie();
         SmartDialog.showToast("已清除自定义 ttwid，将使用默认 ttwid");
@@ -139,10 +142,7 @@ class AccountController extends GetxController {
           ),
         ),
         actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: const Text("取消"),
-          ),
+          TextButton(onPressed: () => Get.back(), child: const Text("取消")),
           TextButton(
             onPressed: () {
               var input = controller.text.trim();
@@ -168,18 +168,54 @@ class AccountController extends GetxController {
   }
 
   void douyuTap() async {
-    if (DouyuAccountService.instance.hasCookie.value) {
-      var result = await Utils.showAlertDialog(
-        "确定要清除斗鱼 Cookie 吗？清除后将回到匿名清晰度。",
-        title: "清除配置",
-      );
-      if (result) {
-        DouyuAccountService.instance.clearCookie();
-        SmartDialog.showToast("已清除斗鱼 Cookie，将使用匿名清晰度");
-      }
-    } else {
-      doDouyuCookieConfig();
-    }
+    Utils.showBottomSheet(
+      title: "斗鱼账号",
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            leading: const Icon(Icons.qr_code),
+            title: const Text("扫码登录"),
+            subtitle: const Text("使用斗鱼手机 App 扫码登录"),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () {
+              Get.back();
+              Get.toNamed(RoutePath.kDouyuQRLogin);
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.edit_outlined),
+            title: const Text("Cookie 登录"),
+            subtitle: const Text("手动粘贴完整 Cookie"),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () {
+              Get.back();
+              doDouyuCookieConfig();
+            },
+          ),
+          Obx(
+            () => DouyuAccountService.instance.hasCookie.value
+                ? ListTile(
+                    leading: const Icon(Icons.logout),
+                    title: const Text("退出登录/清除"),
+                    subtitle: const Text("清除本机保存的斗鱼登录信息"),
+                    onTap: () async {
+                      Get.back();
+                      var result = await Utils.showAlertDialog(
+                        "确定要清除斗鱼登录信息吗？清除后将回到匿名清晰度。",
+                        title: "退出登录",
+                      );
+                      if (result) {
+                        DouyuAccountService.instance.clearCookie();
+                        SmartDialog.showToast("已清除斗鱼登录信息");
+                      }
+                    },
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ],
+      ),
+    );
   }
 
   void doDouyuCookieConfig() {
@@ -213,10 +249,7 @@ class AccountController extends GetxController {
           ),
         ),
         actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: const Text("取消"),
-          ),
+          TextButton(onPressed: () => Get.back(), child: const Text("取消")),
           TextButton(
             onPressed: () {
               var input = controller.text.trim();

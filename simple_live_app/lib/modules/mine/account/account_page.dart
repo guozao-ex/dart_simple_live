@@ -12,17 +12,12 @@ class AccountPage extends GetView<AccountController> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text("账号管理"),
-      ),
+      appBar: AppBar(title: const Text("账号管理")),
       body: ListView(
         children: [
           const Padding(
             padding: AppStyle.edgeInsetsA12,
-            child: Text(
-              "哔哩哔哩账号需要登录才能看高清晰度的直播。",
-              textAlign: TextAlign.center,
-            ),
+            child: Text("哔哩哔哩账号需要登录才能看高清晰度的直播。", textAlign: TextAlign.center),
           ),
           Obx(
             () => ListTile(
@@ -49,11 +44,11 @@ class AccountPage extends GetView<AccountController> {
               title: const Text("斗鱼直播"),
               subtitle: Text(
                 DouyuAccountService.instance.hasCookie.value
-                    ? "已配置（${DouyuAccountService.instance.cookie.length} 字符）"
-                    : "未配置，配置完整 Cookie 可解锁 2K 超高清",
+                    ? "已登录（${DouyuAccountService.instance.cookie.length} 字符）"
+                    : "扫码登录 / 手动配置 Cookie",
               ),
               trailing: DouyuAccountService.instance.hasCookie.value
-                  ? const Icon(Icons.delete_outline)
+                  ? const Icon(Icons.logout)
                   : const Icon(Icons.chevron_right),
               onTap: controller.douyuTap,
             ),
@@ -77,9 +72,11 @@ class AccountPage extends GetView<AccountController> {
                 height: 36,
               ),
               title: const Text("抖音直播"),
-              subtitle: Text(DouyinAccountService.instance.hasCookie.value
-                  ? "已自定义（${DouyinAccountService.instance.cookie.length} 字符）"
-                  : "使用默认 ttwid"),
+              subtitle: Text(
+                DouyinAccountService.instance.hasCookie.value
+                    ? "已自定义（${DouyinAccountService.instance.cookie.length} 字符）"
+                    : "使用默认 ttwid",
+              ),
               trailing: DouyinAccountService.instance.hasCookie.value
                   ? const Icon(Icons.delete_outline)
                   : const Icon(Icons.chevron_right),

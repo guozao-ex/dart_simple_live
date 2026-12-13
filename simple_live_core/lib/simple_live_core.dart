@@ -24,3 +24,4 @@ export 'src/model/live_play_url.dart';
 export 'src/player/flv_renew_relay.dart';
 export 'src/player/flv_renew_playback.dart';
 export 'src/player/douyu_renew_fallback.dart';
+export 'src/scripts/douyu_passport_login.dart';

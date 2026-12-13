@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+
 import 'package:auto_orientation_v2/auto_orientation_v2.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:file_picker/file_picker.dart';
@@ -19,8 +20,10 @@ import 'package:simple_live_app/app/controller/base_controller.dart';
 import 'package:simple_live_app/app/custom_throttle.dart';
 import 'package:simple_live_app/app/log.dart';
 import 'package:simple_live_app/app/utils.dart';
+import 'package:simple_live_app/modules/live_room/player/player_debug_info.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:window_manager/window_manager.dart';
+import 'package:simple_live_core/simple_live_core.dart';
 
 mixin PlayerMixin {
   GlobalKey<VideoState> globalPlayerKey = GlobalKey<VideoState>();
@@ -49,7 +52,7 @@ mixin PlayerMixin {
       }
     }
     // media_kit 仓库更新导致的问题，临时解决办法
-    if(Platform.isAndroid){
+    if (Platform.isAndroid) {
       await pp.setProperty('force-seekable', 'yes');
     }
   }
@@ -63,15 +66,15 @@ mixin PlayerMixin {
             hwdec: AppSettingsController.instance.videoHardwareDecoder.value,
           )
         : AppSettingsController.instance.playerCompatMode.value
-            ? const VideoControllerConfiguration(
-                vo: 'mediacodec_embed',
-                hwdec: 'mediacodec',
-              )
-            : VideoControllerConfiguration(
-                enableHardwareAcceleration:
-                    AppSettingsController.instance.hardwareDecode.value,
-                androidAttachSurfaceAfterVideoParameters: false,
-              ),
+        ? const VideoControllerConfiguration(
+            vo: 'mediacodec_embed',
+            hwdec: 'mediacodec',
+          )
+        : VideoControllerConfiguration(
+            enableHardwareAcceleration:
+                AppSettingsController.instance.hardwareDecode.value,
+            androidAttachSurfaceAfterVideoParameters: false,
+          ),
   );
 }
 
@@ -152,12 +155,7 @@ mixin PlayerStateMixin on PlayerMixin {
   void resetHideControlsTimer() {
     hideControlsTimer?.cancel();
 
-    hideControlsTimer = Timer(
-      const Duration(
-        seconds: 5,
-      ),
-      hideControls,
-    );
+    hideControlsTimer = Timer(const Duration(seconds: 5), hideControls);
   }
 
   void updateScaleMode() {
@@ -180,12 +178,10 @@ mixin PlayerStateMixin on PlayerMixin {
       boxFit = BoxFit.contain;
       aspectRatio = 4 / 3;
     }
-    globalPlayerKey.currentState?.update(
-      aspectRatio: aspectRatio,
-      fit: boxFit,
-    );
+    globalPlayerKey.currentState?.update(aspectRatio: aspectRatio, fit: boxFit);
   }
 }
+
 mixin PlayerDanmakuMixin on PlayerStateMixin {
   /// 弹幕控制器
   DanmakuController? danmakuController;
@@ -214,6 +210,7 @@ mixin PlayerDanmakuMixin on PlayerStateMixin {
     }
   }
 }
+
 mixin PlayerSystemMixin on PlayerMixin, PlayerStateMixin, PlayerDanmakuMixin {
   final DeviceInfoPlugin deviceInfo = DeviceInfoPlugin();
 
@@ -281,8 +278,10 @@ mixin PlayerSystemMixin on PlayerMixin, PlayerStateMixin, PlayerDanmakuMixin {
   /// 退出全屏
   void exitFull() {
     if (Platform.isAndroid || Platform.isIOS) {
-      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge,
-          overlays: SystemUiOverlay.values);
+      SystemChrome.setEnabledSystemUIMode(
+        SystemUiMode.edgeToEdge,
+        overlays: SystemUiOverlay.values,
+      );
       setPortraitOrientation();
     } else {
       windowManager.setFullScreen(false);
@@ -388,9 +387,7 @@ mixin PlayerSystemMixin on PlayerMixin, PlayerStateMixin, PlayerDanmakuMixin {
       }
 
       if (Platform.isIOS || Platform.isAndroid) {
-        await ImageGallerySaverPlus.saveImage(
-          imageData,
-        );
+        await ImageGallerySaverPlus.saveImage(imageData);
         SmartDialog.showToast("已保存截图至相册");
       } else {
         //选择保存文件夹
@@ -446,11 +443,7 @@ mixin PlayerSystemMixin on PlayerMixin, PlayerStateMixin, PlayerDanmakuMixin {
     } else {
       ratio = const Rational.landscape();
     }
-    await pip.enable(
-      ImmediatePiP(
-        aspectRatio: ratio,
-      ),
-    );
+    await pip.enable(ImmediatePiP(aspectRatio: ratio));
 
     _pipSubscription ??= pip.pipStatusStream.listen((event) {
       if (event == PiPStatus.disabled) {
@@ -461,6 +454,7 @@ mixin PlayerSystemMixin on PlayerMixin, PlayerStateMixin, PlayerDanmakuMixin {
     });
   }
 }
+
 mixin PlayerGestureControlMixin
     on PlayerStateMixin, PlayerMixin, PlayerSystemMixin {
   /// 单击显示/隐藏控制器
@@ -695,13 +689,15 @@ class PlayerController extends BaseController
     });
     _widthSubscription = player.stream.width.listen((event) {
       Log.d(
-          'width:$event  W:${(player.state.width)}  H:${(player.state.height)}');
+        'width:$event  W:${(player.state.width)}  H:${(player.state.height)}',
+      );
       isVertical.value =
           (player.state.height ?? 9) > (player.state.width ?? 16);
     });
     _heightSubscription = player.stream.height.listen((event) {
       Log.d(
-          'height:$event  W:${(player.state.width)}  H:${(player.state.height)}');
+        'height:$event  W:${(player.state.width)}  H:${(player.state.height)}',
+      );
       isVertical.value =
           (player.state.height ?? 9) > (player.state.width ?? 16);
     });
@@ -725,103 +721,107 @@ class PlayerController extends BaseController
     WakelockPlus.disable();
   }
 
+  String get debugQualityName => PlayerDebugInfo.unknown;
+
+  String get debugQualityRate => PlayerDebugInfo.unknown;
+
+  String get debugLineName => PlayerDebugInfo.unknown;
+
+  String? get debugPlayUrl => null;
+
   void showDebugInfo() {
+    final videoTrack = player.state.track.video;
+    final audioTrack = player.state.track.audio;
+    final videoParams = player.state.videoParams;
+    final audioParams = player.state.audioParams;
+    final url = debugPlayUrl;
+    final isRelay = url != null && FlvRenewRelay.isRelayUrl(url);
     Utils.showBottomSheet(
       title: "播放信息",
       child: ListView(
         children: [
-          ListTile(
-            title: const Text("Resolution"),
-            subtitle: Text('${player.state.width}x${player.state.height}'),
-            onTap: () {
-              Clipboard.setData(
-                ClipboardData(
-                  text:
-                      "Resolution\n${player.state.width}x${player.state.height}",
-                ),
-              );
-            },
+          _debugSection("视频"),
+          _debugTile("编码", _orUnknown(videoTrack.codec)),
+          _debugTile(
+            "分辨率",
+            PlayerDebugInfo.formatResolution(
+              player.state.width ?? videoParams.w,
+              player.state.height ?? videoParams.h,
+            ),
           ),
-          ListTile(
-            title: const Text("VideoParams"),
-            subtitle: Text(player.state.videoParams.toString()),
-            onTap: () {
-              Clipboard.setData(
-                ClipboardData(
-                  text: "VideoParams\n${player.state.videoParams}",
-                ),
-              );
-            },
+          _debugTile("FPS", PlayerDebugInfo.formatFps(videoTrack.fps)),
+          _debugTile("码率", PlayerDebugInfo.formatBitrate(videoTrack.bitrate)),
+          _debugTile(
+            "像素格式",
+            _orUnknown(videoParams.pixelformat ?? videoParams.hwPixelformat),
           ),
-          ListTile(
-            title: const Text("AudioParams"),
-            subtitle: Text(player.state.audioParams.toString()),
-            onTap: () {
-              Clipboard.setData(
-                ClipboardData(
-                  text: "AudioParams\n${player.state.audioParams}",
-                ),
-              );
-            },
+          _debugTile(
+            "解码方式",
+            PlayerDebugInfo.formatDecoder(
+              videoTrack.decoder,
+              videoParams.hwPixelformat,
+            ),
           ),
-          ListTile(
-            title: const Text("Media"),
-            subtitle: Text(player.state.playlist.toString()),
-            onTap: () {
-              Clipboard.setData(
-                ClipboardData(
-                  text: "Media\n${player.state.playlist}",
-                ),
-              );
-            },
+          _debugSection("音频"),
+          _debugTile("编码", _orUnknown(audioTrack.codec)),
+          _debugTile(
+            "采样率",
+            PlayerDebugInfo.formatSampleRate(
+              audioParams.sampleRate ?? audioTrack.samplerate,
+            ),
           ),
-          ListTile(
-            title: const Text("AudioTrack"),
-            subtitle: Text(player.state.track.audio.toString()),
-            onTap: () {
-              Clipboard.setData(
-                ClipboardData(
-                  text: "AudioTrack\n${player.state.track.audio}",
-                ),
-              );
-            },
+          _debugTile(
+            "声道",
+            PlayerDebugInfo.formatChannels(
+              audioParams.channelCount ?? audioTrack.channelscount,
+              audioParams.channels ??
+                  audioParams.hrChannels ??
+                  audioTrack.channels,
+            ),
           ),
-          ListTile(
-            title: const Text("VideoTrack"),
-            subtitle: Text(player.state.track.video.toString()),
-            onTap: () {
-              Clipboard.setData(
-                ClipboardData(
-                  text: "VideoTrack\n${player.state.track.audio}",
-                ),
-              );
-            },
+          _debugTile(
+            "码率",
+            PlayerDebugInfo.formatBitrate(
+              player.state.audioBitrate ?? audioTrack.bitrate,
+            ),
           ),
-          ListTile(
-            title: const Text("AudioBitrate"),
-            subtitle: Text(player.state.audioBitrate.toString()),
-            onTap: () {
-              Clipboard.setData(
-                ClipboardData(
-                  text: "AudioBitrate\n${player.state.audioBitrate}",
-                ),
-              );
-            },
+          _debugSection("流"),
+          _debugTile("清晰度", debugQualityName),
+          _debugTile("rate", debugQualityRate),
+          _debugTile("格式", PlayerDebugInfo.streamFormat(url)),
+          _debugTile("线路/CDN", debugLineName),
+          _debugTile(
+            "播放地址",
+            PlayerDebugInfo.summarizeStreamUrl(url, localRelay: isRelay),
           ),
-          ListTile(
-            title: const Text("Volume"),
-            subtitle: Text(player.state.volume.toString()),
-            onTap: () {
-              Clipboard.setData(
-                ClipboardData(
-                  text: "Volume\n${player.state.volume}",
-                ),
-              );
-            },
-          ),
+          _debugSection("其他"),
+          _debugTile("音量", player.state.volume.toStringAsFixed(2)),
         ],
       ),
     );
+  }
+
+  Widget _debugSection(String title) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+      child: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+    );
+  }
+
+  Widget _debugTile(String title, String value) {
+    return ListTile(
+      title: Text(title),
+      subtitle: Text(value),
+      onTap: () {
+        Clipboard.setData(ClipboardData(text: "$title\n$value"));
+        SmartDialog.showToast("已复制");
+      },
+    );
+  }
+
+  String _orUnknown(String? value) {
+    final text = value?.trim() ?? "";
+    return text.isEmpty ? PlayerDebugInfo.unknown : text;
   }
 
   @override
