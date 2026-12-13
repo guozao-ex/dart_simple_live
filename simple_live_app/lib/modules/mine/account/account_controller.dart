@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 import 'package:simple_live_app/app/utils.dart';
 import 'package:simple_live_app/routes/route_path.dart';
 import 'package:simple_live_app/services/bilibili_account_service.dart';
+import 'package:simple_live_app/services/douyu_account_service.dart';
 import 'package:simple_live_app/services/douyin_account_service.dart';
 import 'package:simple_live_core/simple_live_core.dart';
 
@@ -157,6 +158,75 @@ class AccountController extends GetxController {
                 }
                 DouyinAccountService.instance.setCookie(cookie);
                 SmartDialog.showToast("ttwid 已保存");
+              }
+            },
+            child: const Text("确定"),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void douyuTap() async {
+    if (DouyuAccountService.instance.hasCookie.value) {
+      var result = await Utils.showAlertDialog(
+        "确定要清除斗鱼 Cookie 吗？清除后将回到匿名清晰度。",
+        title: "清除配置",
+      );
+      if (result) {
+        DouyuAccountService.instance.clearCookie();
+        SmartDialog.showToast("已清除斗鱼 Cookie，将使用匿名清晰度");
+      }
+    } else {
+      doDouyuCookieConfig();
+    }
+  }
+
+  void doDouyuCookieConfig() {
+    var controller = TextEditingController(
+      text: DouyuAccountService.instance.cookie,
+    );
+
+    Get.dialog(
+      AlertDialog(
+        title: const Text("配置斗鱼 Cookie"),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                "请粘贴斗鱼网页端的完整 Cookie，需包含 acf_jwt_token、acf_auth 等登录字段；只复制 document.cookie 通常无法解锁 2K。\n\n获取方式：浏览器登录斗鱼 → F12 → Network → 任一 douyu.com 请求 → Request Headers → cookie。Cookie 仅保存在本机。",
+                style: TextStyle(fontSize: 12, color: Colors.grey),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: controller,
+                minLines: 3,
+                maxLines: 8,
+                decoration: const InputDecoration(
+                  hintText: "粘贴完整 Cookie",
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back(),
+            child: const Text("取消"),
+          ),
+          TextButton(
+            onPressed: () {
+              var input = controller.text.trim();
+              Get.back();
+              if (input.isEmpty) {
+                DouyuAccountService.instance.clearCookie();
+                SmartDialog.showToast("已清除斗鱼 Cookie");
+              } else {
+                DouyuAccountService.instance.setCookie(input);
+                SmartDialog.showToast("斗鱼 Cookie 已保存");
               }
             },
             child: const Text("确定"),
