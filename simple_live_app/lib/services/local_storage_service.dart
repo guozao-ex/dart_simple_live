@@ -129,6 +129,9 @@ class LocalStorageService extends GetxService {
   /// 抖音cookie
   static const String kDouyinCookie = "DouyinCookie";
 
+  /// 斗鱼cookie（完整 Cookie，登录态用于解锁 2K 等高码率档位）
+  static const String kDouyuCookie = "DouyuCookie";
+
   ///主题色
   static const String kStyleColor = "kStyleColor";
 
@@ -188,7 +191,7 @@ class LocalStorageService extends GetxService {
   T getValue<T>(dynamic key, T defaultValue) {
     try {
       var value = settingsBox.get(key, defaultValue: defaultValue) as T;
-      Log.d("Get LocalStorage：$key\r\n$value");
+      Log.d("Get LocalStorage：$key\r\n${_safeLogValue(key, value)}");
       return value;
     } catch (e) {
       Log.logPrint(e);
@@ -197,12 +200,22 @@ class LocalStorageService extends GetxService {
   }
 
   Future setValue<T>(dynamic key, T value) async {
-    Log.d("Set LocalStorage：$key\r\n$value");
+    Log.d("Set LocalStorage：$key\r\n${_safeLogValue(key, value)}");
     return await settingsBox.put(key, value);
   }
 
   Future removeValue<T>(dynamic key) async {
     Log.d("Remove LocalStorage：$key");
     return await settingsBox.delete(key);
+  }
+
+  String _safeLogValue(dynamic key, Object? value) {
+    final name = key.toString().toLowerCase();
+    if (name.contains("cookie") ||
+        name.contains("password") ||
+        name.contains("token")) {
+      return "***";
+    }
+    return "$value";
   }
 }
