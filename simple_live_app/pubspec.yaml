@@ -80,6 +80,10 @@ dependencies:
   flutter_localizations:
     sdk: flutter
 
+# Windows 端退出 fast-fail 修复，详见 packages/flutter_inappwebview_windows/PATCHES.md
+dependency_overrides:
+  flutter_inappwebview_windows:
+    path: ../packages/flutter_inappwebview_windows
 
 dev_dependencies:
   flutter_lints: ^2.0.0
